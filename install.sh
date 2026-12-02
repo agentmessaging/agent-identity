@@ -20,9 +20,15 @@ SCRIPTS_SRC="${SCRIPT_DIR}/scripts"
 
 # Remote install: when piped via curl, scripts/ won't exist locally.
 # Download them from GitHub into a temp directory.
-REMOTE_BASE="https://raw.githubusercontent.com/agentmessaging/agent-identity/main/scripts"
+# INSTALL_REF names the tag (or commit) to fetch; main is unpinned and gets a warning (B018)
+INSTALL_REF="${INSTALL_REF:-main}"
+REMOTE_BASE="https://raw.githubusercontent.com/agentmessaging/agent-identity/${INSTALL_REF}/scripts"
 TEMP_DIR=""
 if [ ! -d "$SCRIPTS_SRC" ]; then
+    if [ "$INSTALL_REF" = "main" ]; then
+        echo "Warning: installing unpinned scripts from the main branch, unchecked." >&2
+        echo "  For a checked install, download a release tarball and its SHA256SUMS (see the README), or set INSTALL_REF=<tag>." >&2
+    fi
     TEMP_DIR=$(mktemp -d)
     SCRIPTS_SRC="$TEMP_DIR"
 fi

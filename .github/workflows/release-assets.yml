@@ -1,0 +1,36 @@
+name: release-assets
+
+# Every release gets a source tarball made from its tag and a SHA256SUMS file, so an install can name a
+# tag and check what it downloaded before running it (B018). Run by hand to add them to an older release.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tarball and SHA256SUMS
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="${GITHUB_REPOSITORY#*/}-$TAG"
+          git archive --format=tar.gz --prefix="$name/" -o "$name.tar.gz" "refs/tags/$TAG"
+          sha256sum "$name.tar.gz" > SHA256SUMS
+          gh release upload "$TAG" "$name.tar.gz" SHA256SUMS --clobber
+          # The check a user runs: download both, verify
+          mkdir check && cd check
+          gh release download "$TAG" -p "$name.tar.gz" -p SHA256SUMS
+          sha256sum -c SHA256SUMS

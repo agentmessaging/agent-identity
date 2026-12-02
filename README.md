@@ -240,10 +240,24 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 ## Installation
 
-### Quick Install
+### Verified install (recommended)
+
+Download a release, check it, then run it. Replace the tag with the latest release.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/agentmessaging/agent-identity/main/install.sh | bash
+TAG=v0.4.2
+curl -fsSLO https://github.com/agentmessaging/agent-identity/releases/download/$TAG/agent-identity-$TAG.tar.gz
+curl -fsSLO https://github.com/agentmessaging/agent-identity/releases/download/$TAG/SHA256SUMS
+shasum -a 256 -c SHA256SUMS          # or: sha256sum -c SHA256SUMS
+tar xzf agent-identity-$TAG.tar.gz && cd agent-identity-$TAG && ./install.sh
+```
+
+### Quick install (unchecked)
+
+Pin a tag; without `INSTALL_REF` the script fetches from `main` and warns.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/agentmessaging/agent-identity/v0.4.2/install.sh | INSTALL_REF=v0.4.2 bash
 ```
 
 ### Manual Install

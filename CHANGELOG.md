@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2] - 2026-12-02
+
+### Install: pinned and checked (B018 in AI Maestro)
+
+- Each release now carries `agent-identity-<tag>.tar.gz` and `SHA256SUMS` (`.github/workflows/release-assets.yml`, which also verifies them after upload). The README leads with the verified install: download, `shasum -a 256 -c`, then `./install.sh`.
+- `install.sh` piped from the web fetches its scripts from `INSTALL_REF` (a tag), and warns when that is `main`, the unpinned default.
+
 ## Unreleased
 
 ### Native Windows (Git Bash), 2026-11-25

@@ -18,7 +18,10 @@ This item gives every registration an **owner**, of one of two types:
 | `person` | The person themself, signed in with their own account at the tenant | The scopes the person granted at approval, never more than the person's own scopes, re-checked at every token issue | The person revokes it, or the person is deleted, suspended or blocked, or loses a granted scope (that scope only) |
 | `tenant` | A tenant administrator (today's flow) | The role the administrator assigned | An administrator suspends or deletes it |
 
-Rule (Juan Pelaez, 2026-12-12): users and agents never share identities. The agent is always the subject of its own token. The owner is named next to it, never in its place.
+Rules (Juan Pelaez, 2026-12-12):
+- **Follow the standard for the identity.** A person-owned agent's token uses the RFC 8693 actor model: `sub` is the person the agent acts for, and `act` names the agent (as in `draft-oauth-ai-agents-on-behalf-of-user`).
+- **Users and agents never share identities.** This does not mean the person is absent from the agent's token. It means an agent can never use a token minted for the person, and a person's token can never be used as the agent's. Every token says which kind it is, and every server checks.
+- **We must see and log what agents do.** Every action taken with an agent token is recorded as the agent's action on behalf of the person.
 
 ### Registration
 
@@ -44,27 +47,55 @@ If the owner is not active (deleted, suspended, blocked), the server MUST refuse
 
 For a `tenant`-owned agent, the rule is the existing one (the role's permissions).
 
-### Token claims (additive)
+### Token claims
+
+**Person-owned agent** (RFC 8693 section 4.1, `act`):
 
 ```json
 {
-  "sub": "agent:<registration id>",
+  "iss": "<tenant issuer>",
+  "sub": "<the person's user id at this tenant>",
+  "act": { "sub": "agent:<registration id>" },
   "token_type": "agent",
   "agent_id": "<registration id>",
-  "owner": { "type": "person", "id": "<user id at this tenant>" }
+  "scope": "...",
+  "jti": "...", "exp": 0, "iat": 0
 }
 ```
 
-- `owner` is REQUIRED on every agent token once a server implements this item. For a tenant-owned agent it is `{ "type": "tenant", "id": "<tenant id>" }`.
-- `owner.id` for a person is the tenant-local user id (the same value as `sub` in that person's own user tokens at this tenant). It is never an email or a name.
-- A resource server that needs "the person this agent acts for" reads `owner` where `owner.type == "person"`. It MUST NOT treat the agent token as a user token.
+**Tenant-owned agent** (it acts for no person, as a client-credentials client does):
+
+```json
+{ "sub": "agent:<registration id>", "token_type": "agent", "agent_id": "<registration id>" }
+```
+
+- `token_type: "agent"` is REQUIRED on every agent token. `act` is REQUIRED when the owner is a person, and absent otherwise.
+- `sub` for a person is the tenant-local user id, the same value as `sub` in that person's own user tokens at this tenant. It is never an email or a name.
+- The agent token MUST NOT carry the claims a server uses to treat a token as a signed-in user's session (for 23blocks Auth: `user_unique_id`, `user_role_id`).
+
+### Separation of agent and user tokens (normative)
+
+Same `sub` does not mean same identity. A token with `act` (or `token_type: "agent"`) is an agent token.
+
+1. An auth server MUST NOT issue a user token in exchange for an agent token, and MUST NOT refresh an agent's session into a user session or the reverse. An agent gets each token only with its own proof of possession.
+2. A resource server that identifies "the signed-in user" from `sub` MUST first check the token is not an agent token. Endpoints that act on the person's own account MUST refuse agent tokens unless they explicitly allow agents. Examples: password, email, MFA, account deletion, approving or revoking agents, minting keys.
+3. An endpoint meant for agents only MUST refuse a user token.
+4. Allowing an agent on an endpoint is opt-in per endpoint (a scope the person granted), never implied by `sub`.
+
+### Audit (normative)
+
+- The auth server MUST log every agent token it issues or denies, with the agent, the person (`sub`, when person-owned), the scopes, and the reason for a denial.
+- A resource server SHOULD log `act.sub` next to `sub` for every request made with an agent token, so an action reads as "agent X, for person Y". It MUST NOT log the action as the person's alone.
+- A person can see the actions taken by their own agents. An administrator can see all of them.
+
+Delegation chains (F004) nest `act` as RFC 8693 describes: the outermost `act` is the current actor.
 
 ### Introspection (adds to "Required Introspection Fields")
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `owner_type` | string | MUST | `person` or `tenant` |
-| `owner_id` | string | MUST | As in the token |
+| `act` | object | MUST when person-owned | As in the token (RFC 8693 section 4.1; introspection returns it too) |
 
 `active` is `false` with `reason: owner_inactive` when a person owner is not active.
 
@@ -103,15 +134,17 @@ A client that needs a person owner SHOULD check this before asking a person to a
   - columns `owner_type` and `owner_id` on `agent_registrations` (backfill `tenant`), plus `granted_scopes`;
   - the person-approval path;
   - the scope intersection at token issue;
-  - claims and introspection fields;
+  - claims and introspection fields (`sub` = person, `act`, no `user_unique_id`/`user_role_id` in agent tokens);
+  - refusing agent tokens on account endpoints (`current_user` is nil for an agent token; owner checks also require "not an agent token");
+  - audit of every agent token issued or denied, with the person;
   - owner list and revoke;
   - a tenant setting for the scopes offered to personal agents (Poppy's `poppy_offered_scopes` already exists on the tenant and can serve).
   - Effort: M, about 4–6 days.
-- **Poppy:** the Poppy profile maps its user consent onto `owner.type = person`. Poppy's per-company opaque user id (if it stays distinct from the tenant-local user id) is the value of `owner.id` for Poppy clients. To be settled in the Poppy draft.
+- **Poppy:** the Poppy profile maps its user consent onto a person-owned agent: `sub` = the person, `act.sub` = the agent. If Poppy's per-company opaque user id stays distinct from the tenant-local user id, it is the `sub` for Poppy clients. To be settled in the Poppy draft.
 
 ### Open questions
 
-1. **Claim shape.** `owner` (proposed) vs the RFC 8693 `act` claim. In `act` and in `draft-oauth-ai-agents-on-behalf-of-user`, `sub` is the USER and `act` names the agent. That conflicts with "users and agents never share identities", where the agent is always `sub`. Proposal: keep `sub` = agent, use `owner`, and note the mapping for interop.
+1. **Claim shape: decided** (Juan, 2026-12-12). Follow RFC 8693: `sub` is the person and `act.sub` is the agent; separation is enforced by token type, not by leaving the person out.
 2. **Transfer.** Can ownership move (person to tenant when the person leaves, or person to person)? Proposal: no transfer in v1; re-register.
 3. **Scope drift.** When the person loses a granted scope, the agent loses it at the next token. When the person gains one, the agent does not gain it until the person grants it again. Proposal: yes, as stated.
 4. **Several tenants.** One AID key may register at many tenants; each registration has its own owner. Proposal: owner is per registration, never global.

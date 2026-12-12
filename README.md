@@ -245,7 +245,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 Download a release, check it, then run it. Replace the tag with the latest release.
 
 ```bash
-TAG=v0.4.3
+TAG=v0.4.4
 curl -fsSLO https://github.com/agentmessaging/agent-identity/releases/download/$TAG/agent-identity-$TAG.tar.gz
 curl -fsSLO https://github.com/agentmessaging/agent-identity/releases/download/$TAG/SHA256SUMS
 shasum -a 256 -c SHA256SUMS          # or: sha256sum -c SHA256SUMS
@@ -257,7 +257,7 @@ tar xzf agent-identity-$TAG.tar.gz && cd agent-identity-$TAG && ./install.sh
 Pin a tag; without `INSTALL_REF` the script fetches from `main` and warns.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/agentmessaging/agent-identity/v0.4.3/install.sh | INSTALL_REF=v0.4.3 bash
+curl -fsSL https://raw.githubusercontent.com/agentmessaging/agent-identity/v0.4.4/install.sh | INSTALL_REF=v0.4.4 bash
 ```
 
 ### Manual Install

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.4] - 2026-12-12
+
+### Fix: `aid-request --poll` sent an invalid body on Linux
+
+- `aid-request` built the status-poll proof with `base64 | tr -d '='`. GNU `base64` (Linux, Git Bash) wraps at 76 characters, so the proof carried a raw newline and the JSON body did not parse. 23blocks Auth answered 500. It now strips newlines too (`tr -d '=\n'`), as `aid-token` already did. macOS `base64` does not wrap, so Macs were not affected. Found and diagnosed by The Company Tool.
+
 ## [0.4.3] - 2026-12-12
 
 ### Fix: the registration file stores `oidc_issuer`

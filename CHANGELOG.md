@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.3] - 2026-12-12
+
+### Fix: the registration file stores `oidc_issuer`
+
+- `aid-request` stores `oidc_issuer` from the server's first answer, and updates `oidc_issuer` and `token_endpoint` on each `--poll` when the server sends them. `aid-register` stores `token_endpoint` and `oidc_issuer`.
+- `aid-token` signs the proof of possession over `oidc_issuer` and already read it from the registration file, but no script wrote it. It fell back to the `--auth` URL, and servers whose issuer differs from that URL answered `invalid_proof`. Found on a live run against 23blocks Auth, which returns `oidc_issuer` in registration answers from 2026-12-12.
+- Workaround for registrations made with 0.4.2 or earlier: run `aid-request --poll` once with 0.4.3 against a server that returns `oidc_issuer`, or add `oidc_issuer` to the registration file by hand.
+
+### OpenSSL 4
+
+- `aid-helper` accepts OpenSSL 4 and later (#30).
+
 ## [0.4.2] - 2026-12-02
 
 ### Install: pinned and checked (B018 in AI Maestro)

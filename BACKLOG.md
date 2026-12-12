@@ -33,6 +33,7 @@ Index of features and bugs. Each entry links to a detail file under [`backlog/`]
 - **F013** — [Microsoft AGENTMESH bridge via Ed25519/DID](./backlog/F013-agentmesh-did-bridge.md) — `Todo` · *added 2026-05-27 after F010 research pivot*
 - **F014** — [DPoP-align proof-of-possession (RFC 9449) / sender-constrained tokens](./backlog/F014-dpop-sender-constrained-tokens.md) — `Todo` · **promoted to CORE by F015** · *added 2026-07-02*
 - **F015** — [Identity anchor (key-derived DID) + pluggable attestation seam](./backlog/F015-identity-anchor-and-pluggable-seam.md) — `In Progress` · *foundational; re-scopes F004/F005/F014 · added 2026-08-02*
+- **F016** — [Every agent has an owner: a person or the tenant](./backlog/F016-agent-owner.md) — `Todo (proposal)` · *person-approved agents; owner claim; added 2026-12-12*
 
 ## Roadmap clusters
 

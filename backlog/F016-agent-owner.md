@@ -1,6 +1,6 @@
 # F016 — Every agent has an owner: a person or the tenant
 
-**Status:** Todo (proposal)
+**Status:** Accepted (design); implementation pending
 **Type:** Feature
 **Created:** 2026-12-12
 **Priority:** High
@@ -86,7 +86,12 @@ With `sub` = the person, a resource server that ignores `act` would treat the ag
 
 1. MUST be audience-restricted (`aud`) to resource servers that have opted in to accept agents. An auth server MUST NOT issue it for an audience that has not opted in.
 2. MUST have a short lifetime, set by the server and published in discovery (`agent_token_max_lifetime`, seconds). RECOMMENDED: at most 1 hour. Revocation only takes effect when a token expires, so this bounds the exposure.
-3. MUST be sender-constrained with DPoP (F014, `cnf.jkt`) when the server supports F014. Until F014 ships, it is a bearer token with the two limits above. (Open question 6: block person owners until F014.)
+3. **Until DPoP (F014) is available** (decided, Juan Pelaez, 2026-12-12: do not wait for F014):
+   - the server MUST NOT issue a refresh token for it; the agent proves itself with its own key for every new token;
+   - its lifetime MUST be minutes, not hours (RECOMMENDED: at most 15 minutes);
+   - `aud` is REQUIRED (point 1);
+   - a resource server that cannot check `act` MUST NOT accept it.
+4. **When the server supports F014**, the token MUST be sender-constrained with DPoP (`cnf.jkt`), and refresh tokens MAY be issued again.
 
 ### Separation of agent and user tokens (normative)
 
@@ -189,7 +194,5 @@ A client that needs a person owner SHOULD check this before asking a person to a
 3. **Scope drift.** When the person loses a granted scope, the agent loses it at the next token. When the person gains one, the agent does not gain it until the person grants it again. Proposal: yes, as stated.
 4. **Several tenants.** One AID key may register at many tenants; each registration has its own owner. Proposal: owner is per registration, never global.
 5. **F004 interaction.** A sub-agent of a person-owned agent inherits the same owner, and its scopes are a subset. Its authority comes from the auth server's records, never from a nested `act`. To be specified with F004.
-6. **F014 first?** Should person owners wait until DPoP (F014) is available, so every person-owned token is sender-constrained from the start? Two views, for Juan to decide:
-   - Malachi: yes, for new servers; 23blocks Auth ships person owners and F014 together.
-   - George (AI Maestro): don't block. Until DPoP exists, person-owned tokens get no refresh token, a lifetime of minutes (not hours) and a required audience, and a server that cannot check `act` MUST NOT accept them. When F014 lands, DPoP binding becomes a MUST and refresh tokens can come back.
+6. **F014 first? Decided** (Juan Pelaez, 2026-12-12): no. Person owners ship with the interim limits in "Limits on person-owned agent tokens" (proposed by George, AI Maestro). DPoP (F014) follows as hardening, and then becomes a MUST.
 7. **AMP operator.** Is a person owner always the AMP 13.6 operator of the agent, or only for this registration? Proposal (Malachi and George agree): only for the agents the person owns through that registration, never more broadly. One agent can have different owners at different tenants. In AI Maestro this matches `humanManager`, which is per agent.

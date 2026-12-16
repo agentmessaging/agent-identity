@@ -1,7 +1,7 @@
 import { AidError } from './errors.js'
 import { assertAlgorithm, decodeJwt, verifySignature } from './jwt.js'
 import { JwksCache } from './jwks.js'
-import { effectivePermissions, findGrant, mapScopes, normalizeConfig, scopesOf } from './policy.js'
+import { effectivePermissions, findGrant, grantHash, mapScopes, normalizeConfig, scopesOf } from './policy.js'
 import { introspect as askIssuer } from './introspect.js'
 import { RevocationList } from './revocation.js'
 
@@ -99,7 +99,7 @@ export function createVerifier(rawConfig, { fetch: fetchImpl = globalThis.fetch,
     const principal = {
       issuer: issuer.issuer, kind: issuer.kind, agentId, address, name: typeof payload.agent_name === 'string' ? payload.agent_name : undefined,
       jti: typeof payload.jti === 'string' ? payload.jti : '', issuerScopes, permissions, role,
-      grant: grant ? { sponsor: grant.sponsor, expiresAt: grant.expiresAt, note: grant.note } : null, expiresAt: payload.exp,
+      grant: grant ? { sponsor: grant.sponsor, expiresAt: grant.expiresAt, note: grant.note, hash: grantHash(grant) } : null, expiresAt: payload.exp,
     }
     const missing = requiredPermissions.filter(p => !permissions.includes(p))
     if (missing.length > 0) throw new AidError('insufficient_permissions', `The agent may not do: ${missing.join(', ')}`, { principal })
@@ -118,11 +118,11 @@ export function createVerifier(rawConfig, { fetch: fetchImpl = globalThis.fetch,
     async verify(token, { permissions = [] } = {}) {
       try {
         const principal = await check(token, permissions)
-        onDecision?.({ ok: true, issuer: principal.issuer, agentId: principal.agentId, jti: principal.jti, permissions: principal.permissions })
+        onDecision?.({ ok: true, issuer: principal.issuer, agentId: principal.agentId, jti: principal.jti, permissions: principal.permissions, grantHash: principal.grant?.hash ?? null })
         return { ok: true, principal }
       } catch (e) {
         const err = e instanceof AidError ? e : new AidError('internal_error', 'The token could not be checked')
-        onDecision?.({ ok: false, code: err.code, message: err.message, ...(err.principal ? { issuer: err.principal.issuer, agentId: err.principal.agentId, jti: err.principal.jti } : {}) })
+        onDecision?.({ ok: false, code: err.code, message: err.message, ...(err.principal ? { issuer: err.principal.issuer, agentId: err.principal.agentId, jti: err.principal.jti, grantHash: err.principal.grant?.hash ?? null } : {}) })
         return err.principal ? { ok: false, code: err.code, message: err.message, principal: err.principal } : { ok: false, code: err.code, message: err.message }
       }
     },

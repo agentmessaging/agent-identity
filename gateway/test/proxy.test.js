@@ -436,3 +436,21 @@ test('unknown tenants are 404 and reveal nothing', async () => {
     assert.deepEqual(Object.keys(r.json).sort(), ['error', 'request_id'])
   } finally { await t.stop() }
 })
+
+test('audit records carry the grant hash, on allow and on refusal', async () => {
+  const { grantHash } = await import('../../verifier/src/policy.js')
+  const grant = { address: 'lola@acme.example', permissions: ['contacts.read'], sponsor: 'ana@acme.example' }
+  const t = await setup({ tenant: ({ issuer }) => ({ grants: [{ issuer: issuer.issuer, ...grant }] }) })
+  try {
+    const token = await t.tokenFor(t.lola)
+    assert.equal((await t.call('/acme/contacts', { token })).status, 200)
+    assert.equal((await t.call('/acme/orders/1', { token, method: 'DELETE' })).status, 403)
+    const expected = grantHash({ issuer: t.issuer.issuer, ...grant })
+    const [denied, allowed] = t.gw.audit.query({ limit: 2 })
+    assert.equal(allowed.decision, 'allow')
+    assert.equal(allowed.grantHash, expected)
+    assert.equal(denied.decision, 'deny')
+    assert.equal(denied.reason, 'insufficient_permissions')
+    assert.equal(denied.grantHash, expected)
+  } finally { await t.stop() }
+})

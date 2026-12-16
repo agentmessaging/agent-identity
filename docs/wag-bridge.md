@@ -148,6 +148,11 @@ an active state. Policy has two modes:
 Auto-admit mode fits a trusted platform tenant. Grant mode fits
 external agents. The default mode is grant mode.
 
+The grant record binds the sponsor to the exact ceiling and
+expiry. Each audit entry carries a hash of that record. A later
+edit makes a new hash. Old entries stay verifiable against the
+terms they ran under.
+
 ### 4.4 Permissions
 
 Issuer scopes are input. The scope map translates scopes to

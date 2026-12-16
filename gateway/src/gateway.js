@@ -158,13 +158,14 @@ export function createGateway({ dataDir, vault, adminToken, tenantStore, now = (
     const token = bearerToken(req.headers.authorization)
     if (!token) throw new Refusal(401, 'no_token', { headers: { 'www-authenticate': 'Bearer' } })
     const verdict = await rt.verifier.verify(token)
+    if (!verdict.ok && verdict.principal) Object.assign(ctx, { agentId: verdict.principal.agentId, agentAddress: verdict.principal.address ?? null, issuer: verdict.principal.issuer, jti: verdict.principal.jti || null, grantHash: verdict.principal.grant?.hash ?? null })
     if (!verdict.ok) {
       if (AUTHENTICATION_CODES.has(verdict.code)) throw new Refusal(401, 'invalid_token', { reason: verdict.code, headers: { 'www-authenticate': 'Bearer error="invalid_token"' } })
       if (verdict.code === 'internal_error') throw new Refusal(500, 'internal_error', { decision: 'error' })
       throw new Refusal(403, verdict.code, { headers: { 'www-authenticate': 'Bearer error="insufficient_scope"' } })
     }
     const principal = verdict.principal
-    Object.assign(ctx, { agentId: principal.agentId, agentAddress: principal.address ?? null, issuer: principal.issuer, jti: principal.jti || null })
+    Object.assign(ctx, { agentId: principal.agentId, agentAddress: principal.address ?? null, issuer: principal.issuer, jti: principal.jti || null, grantHash: principal.grant?.hash ?? null })
 
     // 2. is this agent set up here, and switched on
     const agent = findAgent(cfg, principal)
@@ -247,7 +248,7 @@ export function createGateway({ dataDir, vault, adminToken, tenantStore, now = (
 
   async function handler(req, res) {
     const started = performance.now()
-    const ctx = { requestId: randomUUID(), tenant: null, agentId: null, agentAddress: null, issuer: null, jti: null, pathTemplate: null, permission: null, decision: 'deny', reason: 'unknown', status: 0, upstreamStatus: null }
+    const ctx = { requestId: randomUUID(), tenant: null, agentId: null, agentAddress: null, issuer: null, jti: null, grantHash: null, pathTemplate: null, permission: null, decision: 'deny', reason: 'unknown', status: 0, upstreamStatus: null }
     const pathOnly = (req.url ?? '').split('?')[0]
     if (pathOnly === '/_admin' || pathOnly.startsWith('/_admin/')) return admin.handle(req, res)
     try {
@@ -290,7 +291,7 @@ export function createGateway({ dataDir, vault, adminToken, tenantStore, now = (
       if (!res.headersSent) sendJson(res, status, { ...body, request_id: ctx.requestId }, { ...headers, 'x-request-id': ctx.requestId })
     } finally {
       audit.record({
-        tenant: ctx.tenant, agentAddress: ctx.agentAddress, agentId: ctx.agentId, issuer: ctx.issuer, jti: ctx.jti,
+        tenant: ctx.tenant, agentAddress: ctx.agentAddress, agentId: ctx.agentId, issuer: ctx.issuer, jti: ctx.jti, grantHash: ctx.grantHash,
         method: clean(req.method, 16), pathTemplate: ctx.pathTemplate, ...(ctx.pathTemplate ? {} : ctx.pathSample ? { pathSample: ctx.pathSample } : {}),
         permission: ctx.permission, decision: ctx.decision, reason: ctx.reason, status: ctx.status, upstreamStatus: ctx.upstreamStatus,
         latencyMs: Math.round(performance.now() - started), requestId: ctx.requestId,

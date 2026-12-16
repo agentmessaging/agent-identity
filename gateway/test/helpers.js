@@ -86,7 +86,7 @@ export async function setup({ tenant = {}, introspect = 'always', upstreamExtra,
       { permission: 'misc.read', method: 'GET', pathTemplate: '/echo-key-header' },
     ],
     agents: { 'lola@acme.example': { upstreamUser: 'lola' }, 'rex@acme.example': { upstreamUser: 'rex' } },
-    ...tenant,
+    ...(typeof tenant === 'function' ? tenant({ issuer, lolaRec, rexRec }) : tenant),
   }
   const validated = validateTenantConfig(config, { allowInsecureHttp: true, allowInsecureUpstream: true, allowPrivateUpstream: true }).config
   gw.store.put('acme', validated)

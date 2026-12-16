@@ -325,3 +325,16 @@ describe('configuration', () => {
     assert.ok(!JSON.stringify(decisions).includes(token))
   })
 })
+
+describe('grant hash binds sponsor to exact terms', () => {
+  test('same terms, same hash; edited ceiling or sponsor, new hash', async () => {
+    const { grantHash } = await import('../src/index.js')
+    const g = { issuer: PARTNER, agentId: 'ext-9', permissions: ['docs.read', 'tickets.write'], sponsor: 'ana@acme.example' }
+    const reordered = { ...g, permissions: ['tickets.write', 'docs.read'], note: 'commentary, not terms' }
+    assert.equal(grantHash(g), grantHash(reordered))
+    assert.notEqual(grantHash(g), grantHash({ ...g, permissions: ['docs.read'] }))
+    assert.notEqual(grantHash(g), grantHash({ ...g, sponsor: 'bob@acme.example' }))
+    assert.notEqual(grantHash(g), grantHash({ ...g, expiresAt: '2027-01-01T00:00:00Z' }))
+    assert.equal(grantHash(null), null)
+  })
+})

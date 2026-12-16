@@ -11,6 +11,8 @@
  * Deny by default: no issuer, no grant, no permission means no.
  */
 
+import { createHash } from 'node:crypto'
+
 const GENERIC_AUDIENCES = new Set(['client_app', 'api_service'])
 const INTROSPECT_MODES = new Set(['always', 'never', 'for-permissions'])
 
@@ -102,4 +104,23 @@ export function effectivePermissions(mapped, grant) {
   if (!grant || grant.permissions === undefined || grant.permissions === '*') return mapped
   const cap = new Set(grant.permissions)
   return mapped.filter(p => cap.has(p))
+}
+
+/**
+ * Hash of the exact grant terms the sponsor approved: issuer, agent, sponsor, ceiling, expiry.
+ * Audit entries carry this hash, so a later config edit produces a new hash and old entries
+ * stay verifiable against the archived record. Canonical form: JSON with sorted keys,
+ * permissions sorted, absent fields as null. The note is excluded: it is commentary, not terms.
+ */
+export function grantHash(grant) {
+  if (!grant) return null
+  const canonical = {
+    address: grant.address?.toLowerCase() ?? null,
+    agentId: grant.agentId ?? null,
+    expiresAt: grant.expiresAt ?? null,
+    issuer: grant.issuer,
+    permissions: grant.permissions === '*' ? '*' : [...(grant.permissions ?? [])].sort(),
+    sponsor: grant.sponsor,
+  }
+  return createHash('sha256').update(JSON.stringify(canonical)).digest('hex')
 }

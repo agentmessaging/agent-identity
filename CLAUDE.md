@@ -30,7 +30,7 @@ There is no compiled artifact, no package manager, no test suite, no linter for 
 ./examples/scoped-tokens.sh
 ```
 
-There is no `make test`, `npm test`, or equivalent. Validation is by running the example scripts against a live auth server, or by manually exercising the flows described in `README.md`.
+There is no `make test`, `npm test`, or equivalent for the CLI, except `bash tests/fingerprint.sh` (key fingerprint, run in CI). Other validation is by running the example scripts against a live auth server, or by manually exercising the flows described in `README.md`.
 
 ## Architecture
 

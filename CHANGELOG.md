@@ -2,10 +2,23 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-22
+
+**Install this version for a new agent.** With 0.4.4 and earlier, 23blocks Auth refuses the registration, because those scripts send a fingerprint that does not follow the specification.
+
 ### Fix: the key fingerprint follows AMP spec 02
 
 - The fingerprint is `SHA256:` + base64 of SHA-256 over the raw 32-byte Ed25519 public key. `aid-helper` hashed the whole DER SPKI (44 bytes), and `load_config` preferred the fingerprint stored in `config.json`. It now always computes the fingerprint from `keys/public.pem`; the config value is used only when there is no public key.
 - Breaking: an agent registered with the old fingerprint must register again (`aid-register` or `aid-request`), because the auth server matches the fingerprint it stored at registration.
+
+### Added
+
+- Verifier: a grant hash binds a sponsor to the exact terms that were approved. Gateway: audit records carry `grantHash`.
+- Draft of the AID-WAG bridge profile (`docs/wag-bridge.md`).
+
+### Docs
+
+- The README uses the command names as they are installed (`aid-init.sh`, not `aid-init`) and says what to do when the shell does not find them.
 
 ## [0.4.4] - 2026-12-12
 

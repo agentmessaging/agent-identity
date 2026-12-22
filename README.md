@@ -61,18 +61,18 @@ The admin has the agent's public key and registers it directly:
 
 ```bash
 # ── AGENT ─────────────────────────────────────────────────
-aid-init --name support-agent
+aid-init.sh --name support-agent
 
 # ── ADMIN ─────────────────────────────────────────────────
 # Admin registers the agent (requires admin JWT + role assignment)
-aid-register \
+aid-register.sh \
   --auth https://auth.23blocks.com/zoom \
   --token <ADMIN_JWT> \
   --role-id 3
 
 # ── AGENT ─────────────────────────────────────────────────
 # Agent can now get tokens immediately
-TOKEN=$(aid-token --auth https://auth.23blocks.com/zoom --quiet)
+TOKEN=$(aid-token.sh --auth https://auth.23blocks.com/zoom --quiet)
 ```
 
 The `--role-id` binds the agent to a specific role, and the `--token <ADMIN_JWT>` authorizes it. Once registered, every token the agent requests is scoped to that role's permissions — the agent cannot change its role or escalate permissions.
@@ -124,10 +124,10 @@ The agent requests access on its own. An admin approves it later.
 ```bash
 # ── AGENT ─────────────────────────────────────────────────
 # 1. Initialize identity
-aid-init --name support-agent
+aid-init.sh --name support-agent
 
 # 2. Request registration (no admin token needed)
-aid-request --auth https://auth.23blocks.com/zoom \
+aid-request.sh --auth https://auth.23blocks.com/zoom \
   --description "Handles customer support ticket triage"
 # → Returns authorization_url for admin approval
 # → e.g. https://app.23blocks.com/agents/authorize?code=kX9mP2vL7qR4wY6t...
@@ -138,10 +138,10 @@ aid-request --auth https://auth.23blocks.com/zoom \
 
 # ── AGENT ─────────────────────────────────────────────────
 # 4. Check if approved
-aid-request --auth https://auth.23blocks.com/zoom --poll
+aid-request.sh --auth https://auth.23blocks.com/zoom --poll
 
 # 5. Once approved, get tokens
-TOKEN=$(aid-token --auth https://auth.23blocks.com/zoom --quiet)
+TOKEN=$(aid-token.sh --auth https://auth.23blocks.com/zoom --quiet)
 ```
 
 #### Authorization URL
@@ -222,13 +222,13 @@ A support agent needs API access to the "zoom" tenant:
 
 ```bash
 # Agent-initiated (agent requests, admin approves)
-aid-init --name support-agent
-aid-request --auth https://auth.23blocks.com/zoom \
+aid-init.sh --name support-agent
+aid-request.sh --auth https://auth.23blocks.com/zoom \
   --description "Tier-1 support ticket triage"
 
 # ... admin approves via dashboard ...
 
-TOKEN=$(aid-token --auth https://auth.23blocks.com/zoom --quiet)
+TOKEN=$(aid-token.sh --auth https://auth.23blocks.com/zoom --quiet)
 curl -H "Authorization: Bearer $TOKEN" \
   https://api.23blocks.com/zoom/tickets
 ```
@@ -245,7 +245,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 Download a release, check it, then run it. Replace the tag with the latest release.
 
 ```bash
-TAG=v0.4.4
+TAG=v0.5.0
 curl -fsSLO https://github.com/agentmessaging/agent-identity/releases/download/$TAG/agent-identity-$TAG.tar.gz
 curl -fsSLO https://github.com/agentmessaging/agent-identity/releases/download/$TAG/SHA256SUMS
 shasum -a 256 -c SHA256SUMS          # or: sha256sum -c SHA256SUMS
@@ -257,7 +257,7 @@ tar xzf agent-identity-$TAG.tar.gz && cd agent-identity-$TAG && ./install.sh
 Pin a tag; without `INSTALL_REF` the script fetches from `main` and warns.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/agentmessaging/agent-identity/v0.4.4/install.sh | INSTALL_REF=v0.4.4 bash
+curl -fsSL https://raw.githubusercontent.com/agentmessaging/agent-identity/v0.5.0/install.sh | INSTALL_REF=v0.5.0 bash
 ```
 
 ### Manual Install
@@ -266,6 +266,14 @@ curl -fsSL https://raw.githubusercontent.com/agentmessaging/agent-identity/v0.4.
 git clone https://github.com/agentmessaging/agent-identity.git
 cd agent-identity
 ./install.sh
+```
+
+### If the shell does not find `aid-init.sh`
+
+The scripts are installed in `~/.local/bin`. Run the PATH line that the installer prints, or this one:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"     # add it to ~/.bashrc or ~/.zshrc to keep it
 ```
 
 ### For Claude Code (skill)
@@ -278,35 +286,35 @@ npx skills add agentmessaging/agent-identity
 
 ```bash
 # 1. Initialize agent identity
-aid-init --auto
+aid-init.sh --auto
 
 # 2a. Request registration (agent-initiated, no admin token needed)
-aid-request --auth https://auth.example.com/tenant
+aid-request.sh --auth https://auth.example.com/tenant
 # ... wait for admin approval ...
-aid-request --auth https://auth.example.com/tenant --poll
+aid-request.sh --auth https://auth.example.com/tenant --poll
 
 # 2b. Or: admin-initiated registration (requires admin token)
-aid-register --auth https://auth.example.com/tenant \
+aid-register.sh --auth https://auth.example.com/tenant \
   --token eyJ... \
   --role-id 2
 
 # 3. Get a JWT token
-aid-token --auth https://auth.example.com/tenant
+aid-token.sh --auth https://auth.example.com/tenant
 
 # 4. Use the token
-TOKEN=$(aid-token --auth https://auth.example.com/tenant --quiet)
+TOKEN=$(aid-token.sh --auth https://auth.example.com/tenant --quiet)
 curl -H "Authorization: Bearer $TOKEN" https://api.example.com/resource
 ```
 
 ## Commands
 
-### `aid-init` — Initialize Agent Identity
+### `aid-init.sh` — Initialize Agent Identity
 
 Create an Ed25519 identity for this agent. If [AMP](https://agentmessaging.org) is also installed, both protocols share the same identity directory.
 
 ```bash
-aid-init --auto              # Auto-detect name from environment
-aid-init --name my-agent     # Specify agent name
+aid-init.sh --auto              # Auto-detect name from environment
+aid-init.sh --name my-agent     # Specify agent name
 ```
 
 | Flag | Description |
@@ -315,14 +323,14 @@ aid-init --name my-agent     # Specify agent name
 | `--name, -n` | Specify agent name |
 | `--force, -f` | Overwrite existing identity |
 
-### `aid-discover` — Discover an Auth Server from a Resource URL
+### `aid-discover.sh` — Discover an Auth Server from a Resource URL
 
 Walks the [RFC 9728](https://datatracker.ietf.org/doc/rfc9728/) Protected Resource Metadata → [RFC 8414](https://datatracker.ietf.org/doc/rfc8414/) Authorization Server Metadata chain to find an AID-enabled auth server. Lets you point any AID command at a protected resource URL instead of a per-tenant auth URL.
 
 ```bash
-aid-discover --resource <url>            # Human-readable
-aid-discover -r <url> --json             # Full discovery blob
-AUTH=$(aid-discover -r <url> --quiet)    # Just the auth server URL
+aid-discover.sh --resource <url>            # Human-readable
+aid-discover.sh -r <url> --json             # Full discovery blob
+AUTH=$(aid-discover.sh -r <url> --quiet)    # Just the auth server URL
 ```
 
 | Flag | Description |
@@ -334,16 +342,16 @@ AUTH=$(aid-discover -r <url> --quiet)    # Just the auth server URL
 Other AID commands accept `--resource` directly and resolve discovery internally:
 
 ```bash
-aid-request --resource https://api.acme.com
-aid-token --resource https://api.acme.com --quiet
+aid-request.sh --resource https://api.acme.com
+aid-token.sh --resource https://api.acme.com --quiet
 ```
 
-### `aid-register` — Register with an Auth Server
+### `aid-register.sh` — Register with an Auth Server
 
 One-time registration that links your agent's Ed25519 identity to a tenant with a specific role.
 
 ```bash
-aid-register --auth <url> --token <admin_jwt> --role-id <id> [options]
+aid-register.sh --auth <url> --token <admin_jwt> --role-id <id> [options]
 ```
 
 | Flag | Description |
@@ -358,19 +366,19 @@ aid-register --auth <url> --token <admin_jwt> --role-id <id> [options]
 
 **Example:**
 ```bash
-aid-register \
+aid-register.sh \
   --auth https://auth.23blocks.com/acme \
   --token eyJhbGciOiJSUzI1NiJ9... \
   --role-id 2 \
   --description "Handles file processing"
 ```
 
-### `aid-request` — Request Registration (Agent-Initiated)
+### `aid-request.sh` — Request Registration (Agent-Initiated)
 
 Submit a registration request without an admin token. The request is created in `pending` status and must be approved by an admin before the agent can get tokens.
 
 ```bash
-aid-request --auth <url> [options]
+aid-request.sh --auth <url> [options]
 ```
 
 | Flag | Description |
@@ -384,11 +392,11 @@ aid-request --auth <url> [options]
 **Examples:**
 ```bash
 # Request registration
-aid-request --auth https://auth.23blocks.com/acme \
+aid-request.sh --auth https://auth.23blocks.com/acme \
   --description "Handles customer support ticket triage"
 
 # Check if request has been approved
-aid-request --auth https://auth.23blocks.com/acme --poll
+aid-request.sh --auth https://auth.23blocks.com/acme --poll
 ```
 
 **What it does:**
@@ -399,12 +407,12 @@ aid-request --auth https://auth.23blocks.com/acme --poll
 5. Stores the registration ID locally for polling
 6. With `--poll`, checks the current status of the pending request
 
-### `aid-token` — Request a JWT Token
+### `aid-token.sh` — Request a JWT Token
 
 Authenticates using your Agent Identity and returns a scoped RS256 JWT.
 
 ```bash
-aid-token --auth <url> [options]
+aid-token.sh --auth <url> [options]
 ```
 
 | Flag | Description |
@@ -421,21 +429,21 @@ aid-token --auth <url> [options]
 **Examples:**
 ```bash
 # Get token (uses cache if valid)
-aid-token --auth https://auth.23blocks.com/acme
+aid-token.sh --auth https://auth.23blocks.com/acme
 
 # Get token with specific scopes
-aid-token --auth https://auth.23blocks.com/acme --scope "files:read files:write"
+aid-token.sh --auth https://auth.23blocks.com/acme --scope "files:read files:write"
 
 # Get just the token string for scripts
-TOKEN=$(aid-token -a https://auth.23blocks.com/acme -q)
+TOKEN=$(aid-token.sh -a https://auth.23blocks.com/acme -q)
 ```
 
-### `aid-status` — Show Identity & Auth Status
+### `aid-status.sh` — Show Identity & Auth Status
 
 Displays your agent identity, auth server registrations, and cached tokens.
 
 ```bash
-aid-status [options]
+aid-status.sh [options]
 ```
 
 | Flag | Description |
@@ -485,10 +493,10 @@ When omitted, the server returns `access_token`. The response always includes a 
 **Client usage:**
 ```bash
 # Default — get a JWT
-aid-token --auth https://auth.example.com/tenant
+aid-token.sh --auth https://auth.example.com/tenant
 
 # Get an opaque API key instead
-aid-token --auth https://auth.example.com/tenant --credential-type api_key
+aid-token.sh --auth https://auth.example.com/tenant --credential-type api_key
 ```
 
 **Agent Identity** (canonical JSON — sorted keys, compact, no whitespace — then base64url-encoded):
@@ -603,12 +611,12 @@ GET https://auth.acme.com/zoom/.well-known/oauth-authorization-server
 
 Once the agent has resolved the `aid_grant` block, it has everything needed for the standard AID flow:
 
-- `registration_endpoint` / `registration_request_endpoint` for `aid-register` / `aid-request`
-- `token_endpoint` for `aid-token`
+- `registration_endpoint` / `registration_request_endpoint` for `aid-register.sh` / `aid-request.sh`
+- `token_endpoint` for `aid-token.sh`
 - `introspection_endpoint` for target APIs that want real-time validation
 - `scopes_supported` to know what `--scope` values are valid
 
-A client that supports discovery (`aid-discover` or `--resource` on token/request commands) replaces per-tenant `--auth` configuration with a single resource URL.
+A client that supports discovery (`aid-discover.sh` or `--resource` on token/request commands) replaces per-tenant `--auth` configuration with a single resource URL.
 
 ## Token Introspection (RFC 7662)
 
@@ -680,7 +688,7 @@ Target APIs can choose between:
 ```
                             ┌───────────────────────────────────────┐
                             │                                       v
-aid-request ──> pending ──> active ──> suspended ──> active   (reactivated)
+aid-request.sh ──> pending ──> active ──> suspended ──> active   (reactivated)
                    │                           └──> deleted   (terminal)
                    └──> rejected                              (terminal)
 ```
@@ -703,8 +711,8 @@ Admins control agent lifecycle via the registration API:
 
 | Error | Meaning | Fix |
 |-------|---------|-----|
-| `agent_not_registered` | Agent not registered with this server | Run `aid-request` or `aid-register` |
-| `registration_pending` | Registration awaiting admin approval | Run `aid-request --poll` to check status |
+| `agent_not_registered` | Agent not registered with this server | Run `aid-request.sh` or `aid-register.sh` |
+| `registration_pending` | Registration awaiting admin approval | Run `aid-request.sh --poll` to check status |
 | `invalid_grant` | Agent Identity signature invalid | Check agent keys match registration |
 | `invalid_proof` | Proof of possession failed | Check system clock sync |
 | `invalid_scope` | Requested scopes exceed permissions | Try without `--scope` |
@@ -721,7 +729,7 @@ Auth API v4.49.3 and later refuse the `urn:aid:agent-identity` grant, with no to
 | 400 `invalid_grant` | No role, or a role without permissions (other causes unchanged) | Stop; ask the tenant admin |
 | 403 `invalid_grant` | Agent suspended (unchanged) | Stop; contact the admin |
 
-`aid-token` exits with status 75 on `authorization_pending` (a caller can tell "wait" from "error"), and `--wait SECONDS` keeps asking until approval or the time is up.
+`aid-token.sh` exits with status 75 on `authorization_pending` (a caller can tell "wait" from "error"), and `--wait SECONDS` keeps asking until approval or the time is up.
 
 ### Polling Error Responses (RFC 8628)
 
@@ -731,7 +739,7 @@ When an agent polls for registration status, the auth server MUST return one of 
 |-------|-------------|---------|--------------|
 | `authorization_pending` | 200 | Registration not yet approved | Keep polling at the specified `interval` |
 | `slow_down` | 429 | Agent is polling too frequently | Increase polling interval by 5 seconds |
-| `expired_token` | 410 | Authorization code has expired | Submit a new registration request with `aid-request` |
+| `expired_token` | 410 | Authorization code has expired | Submit a new registration request with `aid-request.sh` |
 | `access_denied` | 403 | Admin rejected the registration request | Do not retry; contact admin or submit a new request |
 
 **Example error response:**
